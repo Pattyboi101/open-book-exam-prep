@@ -95,7 +95,7 @@ Open_Book_Exam_Prep/
 The single `practice-paper` skill auto-detects mode from arguments and conversation state:
 
 1. **Generate mode**: triggered by `/practice-paper {ESGC|BCB}`
-2. **Mark mode**: triggered by free-text "mark it" / "ready to mark" / "grade this" when an unmarked paper exists in the current session, OR explicit `/practice-paper mark <path>`
+2. **Mark mode**: triggered by free-text "mark it" / "ready to mark" / "grade this" when the most-recent `_history.md` entry has status=pending, OR explicit `/practice-paper mark <path>`. (Skills don't persist session state — pending status lives on disk in `_history.md`.)
 
 ### Generate phase — components
 
@@ -152,10 +152,12 @@ For each question:
 
 **Outline answer:**
 
-- Definition of [concept]: see BCB L05 §Effective population size (binder p.42)
-- Mechanism: see BCB L05 §Inbreeding depression (binder p.43)
+- Definition of [concept]: see BCB L05 §Effective population size
+- Mechanism: see BCB L05 §Inbreeding depression
 - Worked example: [species/case from lecture]
 - Critique / management implication: [what the lecture says]
+
+> **Reference scheme:** outline answers point to lecture sections by heading (`§...`), not absolute compendium page numbers. Section headings are stable across rebuilds; page numbers shift whenever `build_compendium` re-runs. Patrick locates sections via the per-module table of contents in the combined compendium.
 
 **Top-tier additions (beyond binder):**
 
