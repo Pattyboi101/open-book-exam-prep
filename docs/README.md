@@ -8,7 +8,3 @@ Read in this order if you're new:
 4. **[writing-rubrics.md](writing-rubrics.md)** — how to design your `course.yaml` rubric (criteria, weights, bands), with worked STEM vs humanities examples
 5. **[writing-templates.md](writing-templates.md)** — how to author custom `lecture_format.md`, `question_style.md`, and `rubric_prompt.md` templates when the defaults don't fit your discipline
 
-Internal design docs (provenance, not user-facing):
-
-- **[superpowers/specs/](superpowers/specs/)** — original RAG-vault pipeline design (2026-04-28), practice-paper skill design (2026-05-02), and open-source productization design (2026-05-02)
-- **[superpowers/plans/](superpowers/plans/)** — implementation plan for the original pipeline build

@@ -30,3 +30,8 @@ LECTURE_PROCESSING_PROMPT.md
 
 # Legacy state dir from pre-refactor layout
 pipeline/state/
+
+# Internal design history -- kept locally as provenance, not published.
+# The user-facing design lives in docs/architecture.md, docs/writing-*.md,
+# and the README.
+docs/superpowers/

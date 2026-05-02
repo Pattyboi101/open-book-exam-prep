@@ -23,7 +23,7 @@ _WIKI = re.compile(r"\[\[([^\[\]]+?)\]\]")
 
 
 def _is_lecture_link(target: str, module_codes: list[str]) -> bool:
-    """A link like ``ESGC_L01_x`` (module-prefixed) is a lecture link, not a concept."""
+    """A link like ``MOD_L01_x`` (module-prefixed) is a lecture link, not a concept."""
     for code in module_codes:
         if re.match(rf"^{re.escape(code)}_L\d", target):
             return True

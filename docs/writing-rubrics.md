@@ -58,7 +58,7 @@ a message naming the offending field.
 Pick weights that reflect your university's actual rubric. Some
 common patterns:
 
-- **UK undergraduate, mechanism-heavy** (the Cardiff default):
+- **UK undergraduate, mechanism-heavy** (the default in `pipeline/templates/`):
   35% facts/evidence + 55% discussion/analysis + 10% organisation
 - **Humanities, argument-driven**:
   50% argument quality + 30% textual evidence + 20% originality

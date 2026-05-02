@@ -2,7 +2,7 @@
 
 Usage:
     python -m pipeline.run --course <path>
-    python -m pipeline.run --course <path> --module ESGC
+    python -m pipeline.run --course <path> --module <MODULE_CODE>
     python -m pipeline.run --course <path> --skip-stage1
     python -m pipeline.run --course <path> --skip-verify
 """

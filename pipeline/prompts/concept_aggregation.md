@@ -19,8 +19,8 @@ Produce a markdown body (NO frontmatter, NO outer code fence) with this structur
 {1-2 sentence canonical definition GROUNDED IN THE EXCERPTS. If excerpts disagree on framing, note the disagreement explicitly.}
 
 ## Appears in
-- [[ESGC_L02_BiodiversityEcosystemProcesses]] §B — {one-line note on how THIS lecture's excerpt uses the concept}
-- [[ESGC_L11_RiverRecovery]] §C — {one-line note}
+- [[MOD_L02_TopicName]] §B — {one-line note on how THIS lecture's excerpt uses the concept}
+- [[MOD_L11_OtherTopic]] §C — {one-line note}
 ...
 
 ## Cross-lecture synthesis

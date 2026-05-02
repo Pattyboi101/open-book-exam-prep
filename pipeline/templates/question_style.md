@@ -59,7 +59,7 @@ For each question, write an outline answer in this form:
 - Critique / implication: [what the lecture says]
 
 **Top-tier additions (beyond binder):**
-- Independent reading: [direction Patrick could go for wider insight]
+- Independent reading: [direction the student could go for wider insight]
 - Synthesis hook: [connection to another lecture or wider theme]
 - Original thinking prompt: [angle that shows evaluation, not recall]
 
