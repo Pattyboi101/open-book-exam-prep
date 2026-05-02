@@ -29,7 +29,7 @@ If you have access to Claude Code, Cursor, Codex, or any other coding
 agent, paste this:
 
 ```
-I want to use https://github.com/<owner>/open-book-exam-prep to turn
+I want to use https://github.com/Pattyboi101/open-book-exam-prep to turn
 my lecture slides into an open-book binder.
 
 My course: <one-line description — e.g. "second-year analytical
@@ -60,7 +60,7 @@ itself oriented.
 ## Manual quick start
 
 ```bash
-git clone https://github.com/<owner>/open-book-exam-prep
+git clone https://github.com/Pattyboi101/open-book-exam-prep
 cd open-book-exam-prep
 uv sync                                 # or: pip install -e .
 export ANTHROPIC_API_KEY=...
