@@ -23,9 +23,15 @@ Check these before doing anything else:
 - **uv**: `which uv` (install via `curl -LsSf https://astral.sh/uv/install.sh | sh` if missing)
 - **LibreOffice headless** (for PDF rendering, optional but recommended):
   `libreoffice --version`
-- **An Anthropic API key**: ensure `ANTHROPIC_API_KEY` is set in the
-  user's environment. If it isn't, ask them to set it before running
-  the pipeline.
+
+**No API key required.** You (the agent) do the LLM work through your
+own session via the `build-binder` skill (and `practice-paper` for
+mock papers). The user does NOT need `ANTHROPIC_API_KEY` set.
+
+(Exception: if the user explicitly wants the headless `python -m pipeline.run`
+path for batch / CI / large-corpus prompt-caching reasons, that path
+does require `ANTHROPIC_API_KEY`. Don't mention this option unless they
+ask — most users want the agent path.)
 
 ## Course folder contract — memorise this
 
@@ -60,14 +66,23 @@ disk.
    `<course>/sources/<MODULE>/`. The pipeline accepts `.pptx`, `.pdf`,
    and `.md` per file.
 5. Validate: `python -c "from pipeline.course import load_course; load_course('<course>')"` — fix `course.yaml` errors and re-run.
-6. Run the pipeline: `python -m pipeline.run --course <course>`. This
-   takes ~10-30 minutes for a 20-lecture course and costs a few
-   dollars of API spend. Tell the user what it'll cost approximately.
-7. Build the combined PDFs: `python -m pipeline.build_compendium --course <course>`.
-8. (Optional) Symlink the practice-paper skill:
-   `ln -s "$(pwd)/skills/practice-paper" ~/.claude/skills/practice-paper`.
-   Now `/practice-paper <course-path> <MODULE>` generates mock papers
-   in Claude Code.
+6. Run the `build-binder` skill (in `skills/build-binder/`) — you do
+   the LLM work (extraction, concept synthesis, per-lecture .docx
+   generation) through your own session; the skill's python helpers
+   in `pipeline/agent_helpers.py` handle deterministic file-handling.
+   Takes ~minutes for a 6-lecture course in active conversation. No
+   API key needed.
+7. Build the combined PDFs (pure Python, no LLM):
+   `python -m pipeline.build_compendium --course <course>`.
+8. (Optional) Symlink the skills so they're discoverable as slash
+   commands:
+   ```bash
+   ln -s "$(pwd)/skills/build-binder"   ~/.claude/skills/build-binder
+   ln -s "$(pwd)/skills/practice-paper" ~/.claude/skills/practice-paper
+   ln -s "$(pwd)/skills/setup-course"   ~/.claude/skills/setup-course
+   ```
+   Now `/build-binder`, `/practice-paper`, `/setup-course` work as
+   slash commands in Claude Code.
 
 ## What to do when things go wrong
 

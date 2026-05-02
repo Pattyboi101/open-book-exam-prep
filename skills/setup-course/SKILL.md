@@ -137,12 +137,23 @@ Then tell the user what to do next:
 
 - Drop the lecture sources into `<course>/sources/<MODULE>/` if they
   haven't yet
-- Set `ANTHROPIC_API_KEY` in their environment
-- Run: `python -m pipeline.run --course <course-path>`
-- Build the combined PDF: `python -m pipeline.build_compendium --course <course-path>`
+- Build the binder (no API key needed — agent does the LLM work
+  in-session): invoke the `/build-binder <course-path>` skill, OR
+  follow `skills/build-binder/SKILL.md` manually
+- Build the combined PDF (pure Python, no LLM):
+  `python -m pipeline.build_compendium --course <course-path>`
 - Generate a practice paper: invoke `/practice-paper <course-path> <MODULE>`
-  (after symlinking this repo's `skills/practice-paper/` into
-  `~/.claude/skills/`)
+- Skills become slash commands once symlinked:
+  ```bash
+  ln -s "$(pwd)/skills/build-binder"   ~/.claude/skills/build-binder
+  ln -s "$(pwd)/skills/practice-paper" ~/.claude/skills/practice-paper
+  ```
+
+(The standalone `python -m pipeline.run --course <course-path>` path
+is an alternative for users who'd rather run unattended via the
+Anthropic API directly with `ANTHROPIC_API_KEY` set — useful for big
+courses, CI, or batch processing. Don't suggest it unless the user
+asks.)
 
 ## Edge cases
 

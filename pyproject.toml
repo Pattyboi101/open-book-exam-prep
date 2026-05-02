@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "open-book-exam-prep"
-version = "0.2.0"
+version = "0.3.0"
 description = "Lecture-source -> open-book exam binder + AI-marked practice papers, for any subject."
 readme = "README.md"
 license = { text = "MIT" }

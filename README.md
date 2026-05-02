@@ -30,7 +30,8 @@ For each course you configure:
 ## Quick start — paste this to your agent
 
 If you have access to Claude Code, Cursor, Codex, or any other coding
-agent, paste this:
+agent, paste this. **No API key needed** — the agent does the LLM work
+through its own session.
 
 ```
 I want to use https://github.com/Pattyboi101/open-book-exam-prep to turn
@@ -41,8 +42,6 @@ chemistry, two modules, UK undergraduate level">.
 
 The lecture sources are at <path on disk>, in <pptx/pdf/md> format.
 
-Prerequisite: I have ANTHROPIC_API_KEY set in my environment.
-
 Please:
 1. Clone the repo into ~/open-book-exam-prep
 2. Run `uv sync` to install dependencies
@@ -50,10 +49,12 @@ Please:
    a course folder for me at content/<my-course-name>/
 4. Populate course.yaml from the answers I give you
 5. Copy my lecture sources into content/<my-course-name>/sources/<MODULE>/
-6. Run `python -m pipeline.run --course content/<my-course-name>` to
-   build the binder
+6. Use the build-binder skill in skills/build-binder/ to produce the
+   binder — you do the LLM work (extraction, concept synthesis,
+   per-lecture .docx generation), the python helpers handle the
+   deterministic parts
 7. Run `python -m pipeline.build_compendium --course content/<my-course-name>`
-   to render the combined PDFs
+   to render the combined PDF compendium (pure Python, no LLM)
 8. Symlink skills/practice-paper/ into ~/.claude/skills/ so I can use
    /practice-paper to generate mock papers
 ```
@@ -63,20 +64,35 @@ itself oriented.
 
 ## Manual quick start
 
+If you have an agent open already, the skill path needs no key:
+
 ```bash
 git clone https://github.com/Pattyboi101/open-book-exam-prep
 cd open-book-exam-prep
-uv sync                                 # or: pip install -e .
-export ANTHROPIC_API_KEY=...
+uv sync                  # or: pip install -e .
 
-# See the framework work on the synthetic demo:
-python -m pipeline.run --course examples/stem-marine-biology
+# Then ask your agent:
+#   /build-binder examples/stem-marine-biology
+# (or follow skills/build-binder/SKILL.md manually)
+
+# Pure-Python compendium build (no LLM, no key):
 python -m pipeline.build_compendium --course examples/stem-marine-biology
 
 # Output lands in:
 #   examples/stem-marine-biology/binder/MARINE/         (per-lecture .docx)
 #   examples/stem-marine-biology/binder/Combined/       (compendium .docx + .pdf)
 ```
+
+**Standalone (no agent) path** — if you'd rather run everything
+headless via the Anthropic API directly, set `ANTHROPIC_API_KEY` and:
+
+```bash
+python -m pipeline.run --course examples/stem-marine-biology
+```
+
+Same outputs, but uses prompt caching for faster Stage 3 across all
+lectures in one sweep. Use this if you're running unattended, scripting
+CI, or have a 50+ lecture course and want maximum throughput.
 
 To use it for your own course, copy the structure of `examples/` and
 swap the content. See **Course folder contract** below, or use the
@@ -102,9 +118,10 @@ slides are involved.
 The diff between these two `examples/` folders is the most concise
 demonstration that the framework genuinely flexes across subject types.
 
-Both demos are configured but not pre-rendered — running them needs
-your own `ANTHROPIC_API_KEY`. The 6-lecture run typically takes
-~10-15 minutes and a few dollars of API spend.
+Both demos are configured but not pre-rendered. Run either through your
+agent with `/build-binder examples/stem-marine-biology` (no key
+required) or via `python -m pipeline.run --course examples/stem-marine-biology`
+if you've set `ANTHROPIC_API_KEY` for standalone use.
 
 ## Course folder contract
 
@@ -203,18 +220,24 @@ five-stage pipeline. Brief version:
 Stages 1, 2, 3, 4 use the Anthropic API. Stages 5 and the compendium
 build are local-only.
 
-## Practice-paper skill
+## Skills (no API key needed)
 
-The repo ships with a Claude Code skill at
-[`skills/practice-paper/`](skills/practice-paper/). To install:
+The repo ships three Claude Code skills at [`skills/`](skills/). All
+three do their LLM work through your agent's session — no separate API
+key. Install:
 
 ```bash
+ln -s "$(pwd)/skills/build-binder"   ~/.claude/skills/build-binder
 ln -s "$(pwd)/skills/practice-paper" ~/.claude/skills/practice-paper
 ln -s "$(pwd)/skills/setup-course"   ~/.claude/skills/setup-course
 ```
 
 Then in Claude Code:
 
+- `/setup-course <name>` — scaffold a new course folder from a brief Q&A
+- `/build-binder <course-path>` — run the full 5-stage binder build
+  (extraction → concept aggregation → per-lecture .docx → cross-ref
+  validation). Resumable: incremental on unchanged sources.
 - `/practice-paper <course-path> <MODULE>` — generate a mock paper
 - "mark it" / "ready to mark" / "grade this" — mark the most-recent
   pending paper
@@ -238,9 +261,13 @@ other agent that reads markdown skills.
   marks against your `course.yaml` rubric in absolute terms. Real
   examiners often calibrate to cohort distribution. Treat marks as
   relative-to-self over time, not as predictions of real-exam outcomes.
-- **You bring your own API key.** The pipeline calls the Anthropic API.
-  A 20-lecture binder run is roughly $3-8 in API spend depending on
-  lecture length and prompt-cache hit rate.
+- **No API key required if you're using an agent.** The skills in
+  `skills/` (build-binder, practice-paper, setup-course) do the LLM
+  work through your existing agent session — Claude Code, Cursor,
+  Codex, etc. The standalone Python pipeline (`python -m pipeline.run`)
+  is an alternative path that uses the Anthropic API directly and
+  does need `ANTHROPIC_API_KEY` set; it's faster on big courses
+  thanks to prompt caching, but most users won't need it.
 - **Don't commit lecture material that isn't yours to share.** Almost
   all university lecture slides are copyrighted by the lecturer; the
   default `.gitignore` puts personal courses under `content/` and
