@@ -1,0 +1,61 @@
+course:
+  name: "Marine Biology — Synthetic Demo"
+  university: "Open Book Exam Prep — Demo"
+  level: "Undergraduate, Year 2 equivalent"
+  description: |
+    A synthetic six-lecture marine biology course used as the
+    "STEM-mechanism" demo for the open-book-exam-prep tool.
+    Lectures are LLM-generated from public-domain knowledge —
+    no real lecturer's slides are involved.
+
+    NOTE: this demo is configured but not pre-run. Run it yourself
+    with `python -m pipeline.run --course examples/stem-marine-biology`
+    once you have ANTHROPIC_API_KEY set. The full 6-lecture run
+    typically takes ~10-15 minutes and a few dollars of API spend.
+
+modules:
+  - code: MARINE
+    display_name: "Marine Biology"
+    full_code: "MAR201"
+    sources_dir: sources/MARINE
+    header_colour: "#0E7C99"
+    subheader_colour: "#053C4E"
+
+rubric:
+  scale: 100
+  bands:
+    - { name: "First",          min: 70 }
+    - { name: "Upper Second",   min: 60 }
+    - { name: "Lower Second",   min: 50 }
+    - { name: "Third",          min: 40 }
+    - { name: "Fail",           min: 0  }
+  criteria:
+    - name: "Mechanism, evidence, examples"
+      weight: 35
+      descriptor: |
+        Accuracy and depth of the underlying mechanism. Use of named
+        organisms, named studies, named processes drawn from the
+        lecture material.
+    - name: "Discussion, analysis, evaluation"
+      weight: 55
+      descriptor: |
+        Going beyond recall: critique of methods, comparison of
+        explanations, weighing of management actions, identification
+        of where the lecture's framing is uncertain or contested.
+    - name: "Organisation"
+      weight: 10
+      descriptor: |
+        Logical structure — clear introduction framing the question,
+        body that follows the line of argument, conclusion that
+        commits to a position. Appropriate technical terminology used
+        consistently.
+
+paper:
+  short_form: 3
+  essay: 1
+  target_minutes: 50
+  no_repeat_within: 2
+
+pipeline:
+  model: claude-opus-4-7
+  prompt_caching: true

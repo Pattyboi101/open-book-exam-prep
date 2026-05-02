@@ -1,0 +1,67 @@
+course:
+  name: "Modern Western Philosophy — Synthetic Demo"
+  university: "Open Book Exam Prep — Demo"
+  level: "Undergraduate, Year 2 equivalent"
+  description: |
+    A synthetic six-lecture philosophy course used as the
+    "humanities" demo for the open-book-exam-prep tool. Lectures
+    are LLM-generated from public-domain knowledge; no real
+    lecturer's slides are involved.
+
+    The course ships with custom humanities templates
+    (templates/lecture_format.md and templates/question_style.md)
+    that demonstrate how the framework adapts to argument-driven
+    rather than mechanism-driven content.
+
+    NOTE: this demo has not yet been run end-to-end through the
+    pipeline — the configuration and templates are committed but
+    the vault/binder/papers directories are intentionally empty.
+    Run `python -m pipeline.run --course examples/humanities-philosophy`
+    to see it in action.
+
+modules:
+  - code: PHIL
+    display_name: "Modern Western Philosophy"
+    full_code: "PHIL204"
+    sources_dir: sources/PHIL
+    header_colour: "#5B3B7E"
+    subheader_colour: "#2F1D4A"
+
+rubric:
+  scale: 100
+  bands:
+    - { name: "First (excellent)",   min: 70 }
+    - { name: "Upper Second (good)", min: 60 }
+    - { name: "Lower Second (fair)", min: 50 }
+    - { name: "Third (pass)",        min: 40 }
+    - { name: "Fail",                min: 0  }
+  criteria:
+    - name: "Argument quality"
+      weight: 50
+      descriptor: |
+        Validity of the argument. Logical structure of premises and
+        conclusion. Clarity of distinctions between positions.
+        Engagement with counter-positions on their strongest form,
+        not strawman versions.
+    - name: "Textual evidence and use of sources"
+      weight: 30
+      descriptor: |
+        Accurate reference to primary texts (the philosopher's own
+        words). Use of secondary sources to clarify or contest the
+        primary text. Quotation used purposefully, not decoratively.
+    - name: "Originality and synthesis"
+      weight: 20
+      descriptor: |
+        Identifies a position the lecture overlooks. Synthesises
+        across two or more thinkers or schools. Develops a stance
+        the student is willing to defend, supported by reasons.
+
+paper:
+  short_form: 3
+  essay: 1
+  target_minutes: 60
+  no_repeat_within: 2
+
+pipeline:
+  model: claude-opus-4-7
+  prompt_caching: true
