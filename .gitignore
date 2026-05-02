@@ -1,6 +1,32 @@
 .venv/
 __pycache__/
 *.pyc
-pipeline/state/
 .env
 .DS_Store
+.pytest_cache/
+
+# Per-course pipeline state (manifests, verification reports)
+**/pipeline_state/
+
+# Personal courses (lecture content) live here. Never publish anyone's
+# actual lecture material — it's copyrighted by their lecturers.
+content/
+
+# ---- Patrick's existing Cardiff content (pre-productization layout) ----
+# These directories pre-date the content/ convention. They're gitignored
+# so the public repo never accidentally inherits Cardiff lecturer slides
+# or derivatives. Patrick can migrate them into content/cardiff-zoology/
+# at his leisure, or leave them where they are and point a course.yaml
+# at them.
+/Modules/
+/ObsidianVault/
+/Questions/
+/Optimum_Structure/
+
+# ---- Misc local artefacts ----
+*.AppImage
+/Exam Compendium Critique and Enhancement.docx
+LECTURE_PROCESSING_PROMPT.md
+
+# Legacy state dir from pre-refactor layout
+pipeline/state/

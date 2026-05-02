@@ -1,10 +1,18 @@
+"""Stage 5: cross-reference validator.
+
+Pure Python. Parses generated .docx files for ``see L## §X "..."`` cross-refs
+and verifies each resolves to a real lecture + section in the same module's
+vault. Non-zero unresolved → exit 1 from the runner.
+"""
+from __future__ import annotations
+
 import re
 import zipfile
 from pathlib import Path
 
 import frontmatter
 
-from pipeline.config import MODULES, VAULT_LECTURES, STATE_DIR
+from pipeline.course import CourseConfig
 
 # Match: see L05 §B "Decomposition cascades"
 _REF_RE = re.compile(r'see\s+(L\d{2})\s+§([A-Z])\s+[""]([^""]+)[""]')
@@ -14,9 +22,8 @@ _SECTION_RE = re.compile(r'^###\s+([A-Z])[.\):\s—-]', flags=re.MULTILINE)
 def extract_cross_refs_from_docx(docx_path: Path) -> list[tuple[str, str, str]]:
     with zipfile.ZipFile(docx_path) as z:
         body = z.read("word/document.xml").decode("utf-8")
-    # Strip XML tags to a flat text stream
     text = re.sub(r"<[^>]+>", " ", body)
-    refs = []
+    refs: list[tuple[str, str, str]] = []
     for m in _REF_RE.finditer(text):
         refs.append((m.group(1), m.group(2), m.group(3)))
     return refs
@@ -28,7 +35,6 @@ def parse_section_letters_from_md(md_text: str) -> set[str]:
 
 def validate_cross_refs(docx_dir: Path, vault_lectures_dir: Path, module: str) -> list[str]:
     """Return human-readable issue strings; empty list = all refs resolve."""
-    # Build code -> (vault path, section letters) for this module
     code_index: dict[str, tuple[Path, set[str]]] = {}
     for lec_path in vault_lectures_dir.glob(f"{module}_L*.md"):
         post = frontmatter.loads(lec_path.read_text())
@@ -42,7 +48,7 @@ def validate_cross_refs(docx_dir: Path, vault_lectures_dir: Path, module: str) -
     issues: list[str] = []
     for docx_path in docx_dir.glob("*.docx"):
         refs = extract_cross_refs_from_docx(docx_path)
-        for code, section, title in refs:
+        for code, section, _title in refs:
             if code not in code_index:
                 issues.append(f"{docx_path.name}: refers to {code} §{section} but {code} is not in {module} vault")
                 continue
@@ -52,18 +58,18 @@ def validate_cross_refs(docx_dir: Path, vault_lectures_dir: Path, module: str) -
     return issues
 
 
-def run_stage5(modules: list[str] | None = None) -> int:
-    """Returns count of unresolved refs. Writes report to STATE_DIR/validation_report.md."""
-    targets = modules or list(MODULES.keys())
+def run_stage5(course: CourseConfig, modules: list[str] | None = None) -> int:
+    """Returns count of unresolved refs. Writes report to course state dir."""
+    targets = modules or course.module_codes
     all_issues: list[str] = []
     for module in targets:
-        cfg = MODULES[module]
-        if not cfg.open_book_dir.exists():
+        binder_dir = course.module_binder_dir(module)
+        if not binder_dir.exists():
             continue
-        all_issues.extend(validate_cross_refs(cfg.open_book_dir, VAULT_LECTURES, module))
+        all_issues.extend(validate_cross_refs(binder_dir, course.vault_lectures, module))
 
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
-    report_path = STATE_DIR / "validation_report.md"
+    course.state_dir.mkdir(parents=True, exist_ok=True)
+    report_path = course.validation_report_path
     if all_issues:
         report_path.write_text("# Cross-reference validation report\n\n" + "\n".join(f"- {i}" for i in all_issues) + "\n")
     else:

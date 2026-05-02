@@ -1,3 +1,11 @@
+"""Stage 2: concept aggregation + canonicalisation.
+
+Walks the course vault, captures excerpts around each [[concept]] link,
+asks Claude to merge near-duplicate names, writes concept pages with
+synthesis grounded in excerpts.
+"""
+from __future__ import annotations
+
 import json
 import re
 from collections import defaultdict
@@ -6,38 +14,43 @@ from pathlib import Path
 import frontmatter
 
 from pipeline.claude_client import ClaudeClient
-from pipeline.config import VAULT_LECTURES, VAULT_CONCEPTS
+from pipeline.course import CourseConfig
 from pipeline.markers import replace_auto_zone
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "concept_aggregation.md"
 
-# Match [[anything]] but exclude lecture-page wiki links which look like ESGC_L01_x or contain a slash
 _WIKI = re.compile(r"\[\[([^\[\]]+?)\]\]")
 
-def extract_wikilinks(text: str) -> set[str]:
-    out = set()
+
+def _is_lecture_link(target: str, module_codes: list[str]) -> bool:
+    """A link like ``ESGC_L01_x`` (module-prefixed) is a lecture link, not a concept."""
+    for code in module_codes:
+        if re.match(rf"^{re.escape(code)}_L\d", target):
+            return True
+    return False
+
+
+def extract_wikilinks(text: str, module_codes: list[str] | None = None) -> set[str]:
+    module_codes = module_codes or []
+    out: set[str] = set()
     for raw in _WIKI.findall(text):
         target = raw.split("|", 1)[0].strip()
-        # Skip lecture page links (pattern: MODULE_L## or contains module prefix + L)
-        if re.match(r"^(ESGC|BCB)_L\d", target):
+        if _is_lecture_link(target, module_codes):
             continue
-        # Skip filename-shaped tokens (underscores in casual concept names are unusual)
         if "/" in target:
             continue
         out.add(target.lower())
     return out
+
 
 def slug_for_concept(name: str) -> str:
     s = name.lower().strip()
     s = re.sub(r"[^a-z0-9]+", "-", s)
     return s.strip("-")
 
-def _section_letter_for_link(text: str, link: str) -> str | None:
-    """Find which §X section the link sits in (heuristic: nearest preceding section heading).
 
-    Tolerant of multiple punctuation forms (`### A.`, `### A:`, `### A —`) so prompt drift
-    doesn't silently break section anchors.
-    """
+def _section_letter_for_link(text: str, link: str) -> str | None:
+    """Find which §X section the link sits in (heuristic: nearest preceding section heading)."""
     pos = text.lower().find(f"[[{link.lower()}]]")
     if pos < 0:
         return None
@@ -45,10 +58,11 @@ def _section_letter_for_link(text: str, link: str) -> str | None:
     matches = list(re.finditer(r"^###\s+([A-Z])[.\):\s—-]", head, flags=re.MULTILINE))
     return matches[-1].group(1) if matches else None
 
-def _excerpt_around_link(text: str, link: str, window: int = 200) -> str:
-    """Return up to ~window chars of text around the first occurrence of the link.
 
-    Excerpts ground concept-page synthesis in real lecture content (C4 fix).
+def _excerpt_around_link(text: str, link: str, window: int = 200) -> str:
+    """Up to ~window chars of text around the first occurrence of the link.
+
+    Excerpts ground concept-page synthesis in real lecture content.
     """
     needle = f"[[{link}]]"
     pos = text.lower().find(needle.lower())
@@ -59,24 +73,28 @@ def _excerpt_around_link(text: str, link: str, window: int = 200) -> str:
     end = min(len(text), pos + len(needle) + half)
     return text[start:end].replace("\n", " ").strip()
 
-def aggregate_appearances(lectures_dir: Path) -> dict[str, list[dict]]:
+
+def aggregate_appearances(
+    lectures_dir: Path,
+    module_codes: list[str] | None = None,
+) -> dict[str, list[dict]]:
     """Walk vault/lectures and group every concept link by canonical (lowercased) name.
 
-    Returns: { concept_name: [ {module, code, lecture_filename, section, excerpt, display} ... ] }
+    Returns: ``{ concept_name: [ {module, code, lecture_filename, section, excerpt, display}, ... ] }``.
 
-    `display` preserves the original case/spacing of the wiki-link as written (used to
-    populate `aliases:` so [[Trophic Cascade]] in a lecture resolves to trophic-cascade.md).
+    ``display`` preserves the original case/spacing of the wiki-link as written
+    (used to populate ``aliases:`` for Obsidian wiki-link resolution).
     """
+    module_codes = module_codes or []
     out: dict[str, list[dict]] = defaultdict(list)
     for lec_path in sorted(lectures_dir.glob("*.md")):
         post = frontmatter.loads(lec_path.read_text())
         module = post.get("module", "?")
         code = post.get("lecture_code", "?")
         body = post.content
-        # Capture both lowercased canonical and original-case display forms
         for raw_link in _WIKI.findall(body):
             target = raw_link.split("|", 1)[0].strip()
-            if re.match(r"^(ESGC|BCB)_L\d", target) or "/" in target:
+            if _is_lecture_link(target, module_codes) or "/" in target:
                 continue
             canon = target.lower()
             section = _section_letter_for_link(body, target) or "?"
@@ -91,28 +109,22 @@ def aggregate_appearances(lectures_dir: Path) -> dict[str, list[dict]]:
             })
     return dict(out)
 
-def find_merge_candidates(aggs: dict[str, list[dict]], threshold: float = 0.85) -> list[tuple[str, str]]:
-    """Find pairs of concept names likely to be the same concept (case/plural/hyphen variants).
 
-    Pure Python; flags candidates for LLM confirmation. (C2 fix.)
-    """
+def find_merge_candidates(aggs: dict[str, list[dict]], threshold: float = 0.85) -> list[tuple[str, str]]:
+    """Pure-Python pre-filter for concept names likely to be the same."""
     import difflib
     names = sorted(aggs.keys())
     candidates: list[tuple[str, str]] = []
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             ratio = difflib.SequenceMatcher(None, a, b).ratio()
-            # Always flag plurals and very-similar strings
             if ratio >= threshold or a + "s" == b or b + "s" == a:
                 candidates.append((a, b))
     return candidates
 
-def merge_near_duplicates(aggs: dict[str, list[dict]], client: ClaudeClient) -> dict[str, list[dict]]:
-    """Ask Claude to confirm/reject each merge candidate; apply confirmed merges.
 
-    Discarded variants survive in the canonical entry's appearances as `display` strings,
-    which `write_concept_pages` then surfaces in the `aliases:` frontmatter.
-    """
+def merge_near_duplicates(aggs: dict[str, list[dict]], client: ClaudeClient) -> dict[str, list[dict]]:
+    """Ask Claude to confirm/reject each merge candidate; apply confirmed merges."""
     candidates = find_merge_candidates(aggs)
     if not candidates:
         return aggs
@@ -130,7 +142,7 @@ def merge_near_duplicates(aggs: dict[str, list[dict]], client: ClaudeClient) -> 
     try:
         decisions = json.loads(raw)
     except json.JSONDecodeError:
-        print(f"  WARN: merge decision JSON parse failed; skipping merge pass")
+        print("  WARN: merge decision JSON parse failed; skipping merge pass")
         return aggs
 
     merged = dict(aggs)
@@ -140,28 +152,28 @@ def merge_near_duplicates(aggs: dict[str, list[dict]], client: ClaudeClient) -> 
         a, b = d["a"], d["b"]
         if a not in merged or b not in merged:
             continue
-        # Pick the shorter/lowercase form as canonical
         canon, drop = (a, b) if len(a) <= len(b) else (b, a)
         merged[canon] = merged[canon] + merged[drop]
         del merged[drop]
     return merged
 
-def write_concept_index(aggs: dict[str, list[dict]]):
-    VAULT_CONCEPTS.mkdir(parents=True, exist_ok=True)
+
+def write_concept_index(course: CourseConfig, aggs: dict[str, list[dict]]) -> None:
+    course.vault_concepts.mkdir(parents=True, exist_ok=True)
     lines = ["# Concept index\n"]
     for name in sorted(aggs.keys()):
         modules = sorted({a["module"] for a in aggs[name]})
         lines.append(f"- [[{slug_for_concept(name)}]] — {name} ({', '.join(modules)})")
-    (VAULT_CONCEPTS / "_index.md").write_text("\n".join(lines) + "\n")
+    (course.vault_concepts / "_index.md").write_text("\n".join(lines) + "\n")
 
-def write_concept_pages(aggs: dict[str, list[dict]], client: ClaudeClient):
-    VAULT_CONCEPTS.mkdir(parents=True, exist_ok=True)
+
+def write_concept_pages(course: CourseConfig, aggs: dict[str, list[dict]], client: ClaudeClient) -> None:
+    course.vault_concepts.mkdir(parents=True, exist_ok=True)
     system_prompt = PROMPT_PATH.read_text()
     for concept, appearances in sorted(aggs.items()):
         slug = slug_for_concept(concept)
-        out_path = VAULT_CONCEPTS / f"{slug}.md"
+        out_path = course.vault_concepts / f"{slug}.md"
 
-        # C4 fix: pass excerpts, not just metadata. Concept synthesis grounded in real content.
         appearances_block_lines = []
         for a in appearances:
             appearances_block_lines.append(
@@ -176,8 +188,6 @@ def write_concept_pages(aggs: dict[str, list[dict]], client: ClaudeClient):
         print(f"  concept page: {slug}.md ({len(appearances)} appearances)")
         body = client.complete(system=system_prompt, user_message=user_msg, max_tokens=2048)
 
-        # C3 fix: populate aliases with all observed display forms so [[Trophic Cascade]]
-        # in a lecture resolves to trophic-cascade.md in Obsidian.
         display_variants = sorted({a["display"] for a in appearances if a.get("display")})
         aliases = sorted(set(display_variants + [concept]))
 
@@ -193,8 +203,9 @@ def write_concept_pages(aggs: dict[str, list[dict]], client: ClaudeClient):
         post = frontmatter.Post(new_body, **fm)
         out_path.write_text(frontmatter.dumps(post))
 
-def run_stage2(client: ClaudeClient):
-    aggs = aggregate_appearances(VAULT_LECTURES)
-    aggs = merge_near_duplicates(aggs, client)  # C2 fix
-    write_concept_index(aggs)
-    write_concept_pages(aggs, client)
+
+def run_stage2(course: CourseConfig, client: ClaudeClient) -> None:
+    aggs = aggregate_appearances(course.vault_lectures, course.module_codes)
+    aggs = merge_near_duplicates(aggs, client)
+    write_concept_index(course, aggs)
+    write_concept_pages(course, aggs, client)
