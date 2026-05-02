@@ -1,5 +1,9 @@
 # Open Book Exam Prep
 
+[![tests](https://github.com/Pattyboi101/open-book-exam-prep/actions/workflows/test.yml/badge.svg)](https://github.com/Pattyboi101/open-book-exam-prep/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python: 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+
 Turn lecture slides into an open-book exam binder plus AI-marked practice
 papers. Subject-agnostic. Bring your own templates if the defaults don't
 fit your discipline.
@@ -37,6 +41,8 @@ chemistry, two modules, UK undergraduate level">.
 
 The lecture sources are at <path on disk>, in <pptx/pdf/md> format.
 
+Prerequisite: I have ANTHROPIC_API_KEY set in my environment.
+
 Please:
 1. Clone the repo into ~/open-book-exam-prep
 2. Run `uv sync` to install dependencies
@@ -50,8 +56,6 @@ Please:
    to render the combined PDFs
 8. Symlink skills/practice-paper/ into ~/.claude/skills/ so I can use
    /practice-paper to generate mock papers
-
-Set ANTHROPIC_API_KEY before step 6.
 ```
 
 The agent will read [`AGENTS.md`](AGENTS.md) on its way through to keep

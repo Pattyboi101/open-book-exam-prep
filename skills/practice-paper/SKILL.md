@@ -9,10 +9,10 @@ Generates short mock open-book exam papers from the course binder, lets the
 user attempt them in `.docx`, and marks attempts against the course's own
 rubric — all in a single session per paper.
 
-This is the productized version of the skill: it reads everything from
-the course's `course.yaml` and `templates/`. Originally written for
-Cardiff zoology open-book exams; generalised to work with any course
-that follows the `course.yaml` schema.
+The skill reads everything from the course's `course.yaml` and
+`templates/`. It works with any course that follows the schema —
+modules, rubric criteria/weights/bands, paper config, and question-style
+template are all course-specific.
 
 ## Step 0: Resolve the course
 

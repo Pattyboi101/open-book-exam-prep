@@ -19,7 +19,7 @@ Ask the user (one question at a time, multiple choice when possible):
 2. **How many modules / exam papers?** (1, 2, 3+)
 3. **Where are the lecture sources?** (path on disk, or "I'll drop them in")
 4. **What's the rubric?** Multiple choice:
-   - **A. UK undergraduate (35% facts / 55% discussion / 10% organisation; First/2:1/2:2/Third bands).** This is the Cardiff-style default.
+   - **A. UK undergraduate, mechanism-heavy (35% facts / 55% discussion / 10% organisation; First/2:1/2:2/Third bands).** Default for STEM and similar.
    - **B. US letter-grade (something like 40% accuracy / 30% argument / 20% evidence / 10% style; A/B/C/D bands at 90/80/70/60).**
    - **C. Custom — I'll dictate the criteria.**
    - **D. Default to A, I'll edit later.**
